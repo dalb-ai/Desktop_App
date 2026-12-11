@@ -1,0 +1,747 @@
+!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8e8">
+  <title>Loop Lab — Coaster Studio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #24304b;
+      --muted: #68738a;
+      --paper: #fffdf8;
+      --line: #e8e5db;
+      --purple: #7057e8;
+      --pink: #f05d8b;
+      --mint: #36b894;
+      --yellow: #ffc94a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: #fff8e8;
+      font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", Avenir, system-ui, sans-serif;
+    }
+    button, input { font: inherit; }
+    .page { width: min(1240px, 100% - 40px); margin: 0 auto; padding: 26px 0 44px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; color: white; background: var(--purple); font-size: 25px; box-shadow: 0 5px 0 #503bc4; }
+    h1 { margin: 0; font-size: clamp(22px, 4vw, 30px); letter-spacing: -1px; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .stage-tag { padding: 9px 14px; border: 1px solid #e6dcff; border-radius: 999px; background: #f2edff; color: #5e49ca; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 285px; gap: 18px; align-items: stretch; }
+    .card { border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: 0 8px 24px #65502b0d; }
+    .canvas-card { overflow: hidden; }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 13px; }
+    .card-heading h2, .side h2 { margin: 0; font-size: 16px; letter-spacing: -.3px; }
+    .hint { color: var(--muted); font-size: 12px; }
+    .canvas-wrap { position: relative; padding: 0 12px 12px; }
+    svg { display: block; width: 100%; height: auto; border-radius: 16px; background: #dff5ff; touch-action: none; user-select: none; }
+    .track-shadow { fill: none; stroke: #37345f; stroke-width: 19; stroke-linecap: round; stroke-linejoin: round; opacity: .13; }
+    .track-line { fill: none; stroke: #7057e8; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+    .track-highlight { fill: none; stroke: #b6aaff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 14; }
+    .point { cursor: grab; touch-action: none; }
+    .point:active { cursor: grabbing; }
+    .point-ring { fill: #fff; stroke: var(--pink); stroke-width: 5; }
+    .point-core { fill: var(--pink); }
+    .point:focus { outline: none; }
+    .point:focus .point-ring { stroke: #24304b; }
+    .endpoint-label { font-size: 12px; font-weight: 800; fill: var(--ink); }
+    .axis-label { font-size: 11px; fill: #65728a; font-weight: 700; }
+    .side { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+    .side-intro { margin: -10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .height-box { padding: 16px; border-radius: 17px; background: #fff5d9; }
+    .height-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    label { font-weight: 800; font-size: 13px; }
+    output { color: #b66b06; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    input[type="range"] { display: block; width: 100%; margin: 15px 0 6px; accent-color: #f2a900; cursor: pointer; }
+    .range-labels { display: flex; justify-content: space-between; color: #81775f; font-size: 11px; }
+    .point-note { display: flex; gap: 11px; align-items: flex-start; padding: 13px; border-radius: 15px; background: #f1efff; color: #5949a7; font-size: 12px; line-height: 1.4; }
+    .point-note b { display: block; margin-bottom: 2px; color: #423584; }
+    .note-icon { font-size: 19px; }
+    .project-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .project-button { border: 1px solid #ded9f3; border-radius: 11px; padding: 10px 8px; background: #f6f4ff; color: #514879; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .project-button:hover { background: #eeebff; }
+    .project-button:disabled { opacity: .45; cursor: not-allowed; }
+    .project-status { min-height: 16px; margin: -12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .shortcut-help { margin: -11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .reset { width: 100%; border: 0; border-radius: 13px; padding: 12px 15px; background: var(--purple); color: #fff; font-weight: 800; box-shadow: 0 4px 0 #503bc4; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+    .reset:hover { transform: translateY(-1px); box-shadow: 0 5px 0 #503bc4; }
+    .reset:active { transform: translateY(2px); box-shadow: 0 2px 0 #503bc4; }
+    .next-card { margin-top: 18px; padding: 16px 19px; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+    .next-icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 11px; background: #e3f8ee; font-size: 18px; }
+    .next-card strong { display: block; margin-bottom: 2px; color: var(--ink); }
+    .physics { margin-top: 18px; padding: 18px; }
+    .physics-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 13px; }
+    .physics-head h2 { margin: 0; font-size: 16px; }
+    .physics-head span { color: var(--muted); font-size: 11px; }
+    .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .metric { padding: 14px 16px; border-radius: 16px; background: #f0edff; }
+    .metric:last-child { background: #e6f8ef; }
+    .metric-label { display: block; color: #5b5590; font-size: 12px; font-weight: 700; }
+    .metric-value { display: block; margin-top: 5px; color: #503bc4; font-size: 27px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .metric:last-child .metric-value { color: #158263; }
+    .metric-detail { display: block; margin-top: 1px; color: var(--muted); font-size: 11px; }
+    .physics-note { margin: 12px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .ride-controls { display: flex; gap: 9px; margin-top: 14px; }
+    .ride-controls button { border: 0; border-radius: 12px; padding: 10px 15px; font-weight: 800; cursor: pointer; }
+    .ride-controls button:disabled { opacity: .45; cursor: not-allowed; }
+    .ride-primary { background: var(--pink); color: white; box-shadow: 0 4px 0 #c6406a; }
+    .ride-secondary { background: #eeecf8; color: #514879; }
+    .ride-status { margin: 9px 1px 0; color: var(--muted); font-size: 12px; min-height: 17px; }
+    .failure-marker { fill: #ff573d; stroke: white; stroke-width: 3; }
+    .warning-marker { fill: #ffad32; stroke: white; stroke-width: 3; }
+    .car-body { fill: #f05d8b; stroke: white; stroke-width: 3; }
+    .car-window { fill: #fff3a8; }
+    .car-wheel { fill: #34334b; stroke: white; stroke-width: 2; }
+    .support-outline { stroke: #fffdf8; stroke-width: 9; stroke-linecap: round; }
+    .support-column { stroke: #65748e; stroke-width: 5; stroke-linecap: round; }
+    .support-brace { stroke: #8390a5; stroke-width: 3; stroke-linecap: round; }
+    .charts { margin-top: 18px; }
+    .charts-title { margin: 0 0 12px; font-size: 17px; }
+    .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .chart-card { padding: 14px 14px 10px; overflow: hidden; }
+    .chart-card h3 { margin: 0 0 5px 3px; font-size: 13px; }
+    .chart-card svg { width: 100%; background: transparent; border-radius: 0; overflow: visible; }
+    .chart-gridline { stroke: #e8e7ef; stroke-width: 1; }
+    .chart-axis { stroke: #a6a4b3; stroke-width: 1.2; }
+    .chart-tick { fill: #858399; font-size: 10px; }
+    .chart-curve-speed { fill: none; stroke: #7057e8; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-curve-g { fill: none; stroke: #19a681; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-cursor { stroke: #f05d8b; stroke-width: 1.7; stroke-dasharray: 4 4; }
+    .chart-limit { stroke: #f2a900; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .chart-marker-high { fill: #ffad32; stroke: white; stroke-width: 1.5; }
+    .chart-marker-loss { fill: #ff573d; stroke: white; stroke-width: 1.5; }
+    .chart-empty { fill: #9491a3; font-size: 12px; }
+    .chart-key { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 4px 0; color: var(--muted); font-size: 11px; }
+    .key-dot { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; }
+    .footer { margin: 16px 4px 0; color: #837f73; font-size: 11px; text-align: center; }
+    @media (max-width: 800px) {
+      .page { width: min(100% - 24px, 650px); padding-top: 17px; }
+      main { grid-template-columns: 1fr; }
+      .side { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+      .side h2, .side-intro { grid-column: 1 / -1; }
+      .side-intro { margin-top: -9px; }
+      .reset { align-self: center; }
+    }
+    @media (max-width: 480px) {
+      .page { width: min(100% - 18px, 440px); }
+      .subtitle { font-size: 11px; }
+      .stage-tag { padding: 8px 10px; font-size: 10px; }
+      .brand { gap: 9px; }
+      .brand-mark { width: 40px; height: 40px; }
+      .side { grid-template-columns: 1fr; }
+      .side h2, .side-intro { grid-column: auto; }
+      .card-heading { padding: 15px 15px 11px; }
+      .hint { max-width: 125px; text-align: right; line-height: 1.3; }
+    }
+    @media (max-width: 600px) {
+      .chart-grid { grid-template-columns: 1fr; }
+      .chart-card { padding-inline: 10px; }
+      .physics-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">↗</div>
+        <div><h1>Loop Lab</h1><p class="subtitle">Your tiny coaster design studio</p></div>
+      </div>
+      <div class="stage-tag">🎢 TRACK EDITOR</div>
+    </header>
+
+    <main>
+      <section class="card canvas-card" aria-labelledby="track-title">
+        <div class="card-heading">
+          <h2 id="track-title">Shape your track</h2>
+          <span class="hint">Drag the pink points to edit</span>
+        </div>
+        <div class="canvas-wrap">
+          <svg id="track-canvas" viewBox="0 0 960 460" role="application" aria-label="Roller coaster track editor. Drag pink control points to shape the track.">
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#bcecff"/><stop offset="1" stop-color="#f3fbff"/></linearGradient>
+              <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#92dfb1"/><stop offset="1" stop-color="#bcebc9"/></linearGradient>
+              <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity=".42" stroke-width="1"/></pattern>
+            </defs>
+            <rect width="960" height="460" fill="url(#sky)"/>
+            <rect width="960" height="460" fill="url(#grid)"/>
+            <g fill="#fff" opacity=".82" aria-hidden="true">
+              <circle cx="165" cy="75" r="19"/><circle cx="188" cy="67" r="25"/><circle cx="215" cy="77" r="17"/><rect x="160" y="76" width="58" height="17" rx="8"/>
+              <circle cx="680" cy="91" r="15"/><circle cx="701" cy="83" r="22"/><circle cx="726" cy="93" r="15"/><rect x="675" y="91" width="54" height="15" rx="7"/>
+            </g>
+            <circle cx="852" cy="69" r="28" fill="#ffd166" opacity=".9"/>
+            <path d="M0 395 Q160 355 310 394 T620 382 T960 375 V460 H0Z" fill="url(#hill)"/>
+            <path d="M0 424 Q160 390 310 423 T620 412 T960 406" fill="none" stroke="#70c996" stroke-width="3" opacity=".65"/>
+            <g id="supports-layer"></g>
+            <g id="track-layer"></g>
+            <g id="points-layer"></g>
+            <g id="failures-layer"></g>
+            <g id="car-layer" visibility="hidden"></g>
+            <text x="39" y="437" class="axis-label">HEIGHT ↑</text>
+            <text x="887" y="437" class="axis-label">TRACK →</text>
+          </svg>
+        </div>
+      </section>
+
+      <aside class="card side" aria-labelledby="settings-title">
+        <h2 id="settings-title">Track settings</h2>
+        <p class="side-intro">Start with a big first drop, then bend and swoop your way to the finish.</p>
+        <div class="height-box">
+          <div class="height-head"><label for="height">Starting crest</label><output id="height-output" for="height">60 m</output></div>
+          <input id="height" type="range" min="0" max="100" step="1" value="60" aria-describedby="height-range">
+          <div class="range-labels" id="height-range"><span>0 m</span><span>100 m</span></div>
+        </div>
+        <div class="point-note"><span class="note-icon" aria-hidden="true">👆</span><span><b>Make it yours</b>Drag each pink handle. The track reshapes as you go.</span></div>
+        <div class="project-actions" aria-label="Coaster project files">
+          <button class="project-button" id="save-project" type="button">Save project</button>
+          <button class="project-button" id="open-project" type="button">Open project</button>
+          <input id="project-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p class="project-status" id="project-status" role="status" aria-live="polite"></p>
+        <p class="shortcut-help">Shortcuts: ⌘/Ctrl+S save · ⌘/Ctrl+O open · Space start/pause · R reset · Arrow keys nudge a focused point</p>
+        <button class="reset" id="reset-track" type="button">↺ &nbsp; Reset track</button>
+      </aside>
+    </main>
+
+    <section class="card physics" aria-labelledby="physics-title">
+      <div class="physics-head"><h2 id="physics-title">Ride preview</h2><span>Updates as you shape the track</span></div>
+      <div class="metrics">
+        <div class="metric"><span class="metric-label" id="speed-label">Top speed preview</span><output class="metric-value" id="speed-value">0.00</output><span class="metric-detail" id="speed-detail">m/s · from starting height</span></div>
+        <div class="metric"><span class="metric-label" id="gforce-label">Peak normal g-force</span><output class="metric-value" id="gforce-value">1.00</output><span class="metric-detail" id="gforce-detail">g · along reachable track</span></div>
+      </div>
+      <p class="physics-note">Estimated from rest with no friction or air resistance. The cart stays on the track; negative normal g-force is marked as a warning.</p>
+      <div class="ride-controls">
+        <button class="ride-primary" id="start-ride" type="button">▶ &nbsp; Start ride</button>
+        <button class="ride-secondary" id="pause-ride" type="button" disabled>Ⅱ &nbsp; Pause</button>
+        <button class="ride-secondary" id="reset-ride" type="button" disabled>↺ &nbsp; Reset ride</button>
+      </div>
+      <p class="ride-status" id="ride-status" role="status" aria-live="polite">Ready when you are. Shape the track, then start your ride!</p>
+    </section>
+    <section class="charts" aria-labelledby="charts-title">
+      <h2 class="charts-title" id="charts-title">Ride charts <span class="hint">· values across track position</span></h2>
+      <div class="chart-grid">
+        <article class="card chart-card"><h3>Speed <span class="hint">(m/s)</span></h3><svg id="speed-chart" viewBox="0 0 620 230" role="img" aria-label="Speed by track position"></svg></article>
+        <article class="card chart-card"><h3>Normal g-force <span class="hint">(g)</span></h3><svg id="gforce-chart" viewBox="0 0 620 230" role="img" aria-label="Normal g-force by track position"></svg></article>
+      </div>
+      <div class="chart-key" aria-label="Chart marker key"><span><i class="key-dot" style="background:#f05d8b"></i>Current position</span><span><i class="key-dot" style="background:#ffad32"></i>Above 3 g</span><span><i class="key-dot" style="background:#ff573d"></i>Negative g warning (cart stays on track)</span><span>Dashed line: 3 g limit</span></div>
+    </section>
+    <p class="footer">A little science, a lot of coaster energy. &nbsp;·&nbsp; Stage 4 of 4</p>
+  </div>
+
+  <script>
+    (() => {
+      const svg = document.querySelector('#track-canvas');
+      const trackLayer = document.querySelector('#track-layer');
+      const supportsLayer = document.querySelector('#supports-layer');
+      const pointsLayer = document.querySelector('#points-layer');
+      const failuresLayer = document.querySelector('#failures-layer');
+      const carLayer = document.querySelector('#car-layer');
+      const heightInput = document.querySelector('#height');
+      const heightOutput = document.querySelector('#height-output');
+      const speedValue = document.querySelector('#speed-value');
+      const speedDetail = document.querySelector('#speed-detail');
+      const gforceValue = document.querySelector('#gforce-value');
+      const gforceDetail = document.querySelector('#gforce-detail');
+      const speedLabel = document.querySelector('#speed-label');
+      const gforceLabel = document.querySelector('#gforce-label');
+      const rideStatus = document.querySelector('#ride-status');
+      const startButton = document.querySelector('#start-ride');
+      const pauseButton = document.querySelector('#pause-ride');
+      const resetButton = document.querySelector('#reset-ride');
+      const speedChart = document.querySelector('#speed-chart');
+      const gforceChart = document.querySelector('#gforce-chart');
+      const saveProjectButton = document.querySelector('#save-project');
+      const openProjectButton = document.querySelector('#open-project');
+      const projectFileInput = document.querySelector('#project-file');
+      const projectStatus = document.querySelector('#project-status');
+      const gravity = 9.81;
+      const initialPoints = [
+        { x: 80, y: 232, fixed: true, label: 'Start' },
+        { x: 220, y: 218 },
+        { x: 365, y: 227 },
+        { x: 515, y: 235 },
+        { x: 665, y: 213 },
+        { x: 805, y: 224 },
+        { x: 900, y: 230, fixed: true, label: 'Finish' }
+      ];
+      let points = initialPoints.map(point => ({ ...point }));
+      let dragging = -1;
+      let rideState = 'idle';
+      let rideSamples = [];
+      let rideCannotReachEnd = false;
+      let rideDistance = 0;
+      const trainSpacing = 4;
+      let rideEndDistance = 0;
+      let lastFrame = 0;
+      let animationFrame = 0;
+      let failureMarkers = [];
+      let lastWarningDistance = -Infinity;
+      let lastNegativeGMarkerDistance = -Infinity;
+      let energyBarrier = null;
+
+      function smoothPath(values) {
+        let d = `M ${values[0].x} ${values[0].y}`;
+        for (let i = 1; i < values.length - 1; i++) {
+          const midX = (values[i].x + values[i + 1].x) / 2;
+          const midY = (values[i].y + values[i + 1].y) / 2;
+          d += ` Q ${values[i].x} ${values[i].y} ${midX} ${midY}`;
+        }
+        const last = values[values.length - 1];
+        d += ` T ${last.x} ${last.y}`;
+        return d;
+      }
+
+      function render() {
+        if (rideState === 'idle' && failureMarkers.length) {
+          failureMarkers = [];
+          renderFailureMarkers();
+          rideStatus.textContent = 'Track changed. Check it again before the ride.';
+        }
+        const d = smoothPath(points);
+        trackLayer.innerHTML = `
+          <path class="track-shadow" d="${d}"/>
+          <path id="track-path" class="track-line" d="${d}"/>
+          <path class="track-highlight" d="${d}"/>
+        `;
+        drawSupports();
+        pointsLayer.innerHTML = points.map((point, index) => {
+          if (point.fixed) {
+            const fill = point.label === 'Start' ? '#36b894' : '#ffc94a';
+            return `<g aria-hidden="true"><circle cx="${point.x}" cy="${point.y}" r="13" fill="${fill}" stroke="white" stroke-width="4"/><text x="${point.x}" y="${point.y - 22}" text-anchor="middle" class="endpoint-label">${point.label}</text></g>`;
+          }
+          return `<g class="point" data-index="${index}" tabindex="0" role="slider" aria-label="Track control point ${index}" aria-valuetext="Track point" transform="translate(${point.x} ${point.y})"><circle class="point-ring" r="13"/><circle class="point-core" r="4"/></g>`;
+        }).join('');
+        pointsLayer.querySelectorAll('.point').forEach(point => {
+          point.addEventListener('pointerdown', startDrag);
+          point.addEventListener('keydown', nudgePoint);
+        });
+        renderFailureMarkers();
+        updatePhysicsPreview();
+      }
+
+      function buildRideSamples(includeUnreachable = false) {
+        const path = trackLayer.querySelector('#track-path');
+        const totalLength = path.getTotalLength();
+        const count = 900;
+        const raw = [];
+        energyBarrier = null;
+        const startHeight = Number(heightInput.value);
+
+        for (let i = 0; i <= count; i++) {
+          const distance = totalLength * i / count;
+          const point = path.getPointAtLength(distance);
+          const height = (370 - point.y) / 2.7;
+          if (height > startHeight + 0.02) {
+            const last = raw[raw.length - 1];
+            const x = point.x / 7;
+            const s = (last?.s || 0) + (last ? Math.hypot(x - last.x, height - last.y) : 0);
+            if (!energyBarrier) energyBarrier = { x: point.x, y: point.y, s, height };
+            if (!includeUnreachable) break;
+          }
+          const last = raw[raw.length - 1];
+          const x = point.x / 7;
+          const ds = last ? Math.hypot(x - last.x, height - last.y) : 0;
+          raw.push({ x, y: height, px: point.x, py: point.y, pathDistance: distance, s: (last?.s || 0) + ds });
+        }
+        rideCannotReachEnd = raw.length > 0 && raw[raw.length - 1].pathDistance < totalLength - totalLength / count * 1.5;
+
+        for (let i = 0; i < raw.length; i++) {
+          const a = raw[Math.max(0, i - 1)];
+          const b = raw[i];
+          const c = raw[Math.min(raw.length - 1, i + 1)];
+          const ab = Math.hypot(b.x - a.x, b.y - a.y);
+          const bc = Math.hypot(c.x - b.x, c.y - b.y);
+          const ac = Math.hypot(c.x - a.x, c.y - a.y);
+          const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+          const curvature = ab > 0 && bc > 0 && ac > 0 ? 2 * cross / (ab * bc * ac) : 0;
+          const tangentAngle = Math.atan2(c.y - a.y, c.x - a.x);
+          b.speed = Math.sqrt(Math.max(0, 2 * gravity * (startHeight - b.y)));
+          b.normalG = Math.cos(tangentAngle) + b.speed * b.speed * curvature / gravity;
+          b.alpha = tangentAngle;
+          b.angle = Math.atan2(-(c.y - a.y), c.x - a.x) * 180 / Math.PI;
+        }
+        return raw;
+      }
+
+      function sampleAt(distance) {
+        if (!rideSamples.length) return null;
+        const target = Math.max(0, Math.min(distance, rideSamples[rideSamples.length - 1].s));
+        let low = 0;
+        let high = rideSamples.length - 1;
+        while (low < high - 1) {
+          const mid = (low + high) >> 1;
+          if (rideSamples[mid].s < target) low = mid;
+          else high = mid;
+        }
+        const a = rideSamples[low];
+        const b = rideSamples[high] || a;
+        const span = b.s - a.s;
+        const t = span > 0 ? (target - a.s) / span : 0;
+        const mix = key => a[key] + (b[key] - a[key]) * t;
+        return { s: target, x: mix('x'), y: mix('y'), px: mix('px'), py: mix('py'), speed: mix('speed'), normalG: mix('normalG'), alpha: mix('alpha'), angle: mix('angle') };
+      }
+
+      function updatePhysicsPreview() {
+        rideSamples = buildRideSamples();
+        const topSpeed = rideSamples.reduce((max, sample) => Math.max(max, sample.speed || 0), 0);
+        const peak = rideSamples.reduce((best, sample) => (sample.normalG || 0) > best.normalG ? sample : best, { normalG: 0, s: 0 });
+        speedLabel.textContent = 'Top speed preview';
+        gforceLabel.textContent = 'Peak normal g-force';
+        speedValue.value = topSpeed.toFixed(2);
+        speedValue.textContent = topSpeed.toFixed(2);
+        speedDetail.textContent = `m/s · calculated from starting height`;
+        gforceValue.value = peak.normalG.toFixed(2);
+        gforceValue.textContent = peak.normalG.toFixed(2);
+        gforceDetail.textContent = `g · peak at ${peak.s.toFixed(1)} m`;
+        if (rideState === 'idle') startButton.disabled = false;
+        renderCharts(0);
+      }
+
+      function renderCharts(currentDistance) {
+        const end = rideSamples.length ? Math.max(rideSamples[rideSamples.length - 1].s, 1) : 1;
+        const left = 48;
+        const right = 600;
+        const top = 18;
+        const bottom = 184;
+        const xAt = s => left + Math.max(0, Math.min(1, s / end)) * (right - left);
+        const speedMax = Math.max(5, Math.ceil((rideSamples.reduce((max, sample) => Math.max(max, sample.speed || 0), 0) + 1) / 5) * 5);
+        const allG = rideSamples.map(sample => sample.normalG || 0);
+        const gMin = Math.min(-0.5, Math.floor(Math.min(0, ...allG) * 2) / 2);
+        const gMax = Math.max(3.5, Math.ceil(Math.max(3, ...allG) * 2) / 2);
+        const ySpeed = value => bottom - (value / speedMax) * (bottom - top);
+        const yG = value => bottom - ((value - gMin) / (gMax - gMin)) * (bottom - top);
+        const common = (mapY, max, unit) => {
+          let frame = '';
+          for (let i = 0; i <= 4; i++) {
+            const value = unit === 'm/s' ? max * i / 4 : gMin + (gMax - gMin) * i / 4;
+            const y = mapY(value);
+            frame += `<line class="chart-gridline" x1="${left}" y1="${y}" x2="${right}" y2="${y}"/><text class="chart-tick" x="${left - 8}" y="${y + 3}" text-anchor="end">${value.toFixed(1)}</text>`;
+          }
+          frame += `<line class="chart-axis" x1="${left}" y1="${top}" x2="${left}" y2="${bottom}"/><line class="chart-axis" x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}"/>`;
+          frame += `<text class="chart-tick" x="${left}" y="${bottom + 17}" text-anchor="middle">0</text><text class="chart-tick" x="${right}" y="${bottom + 17}" text-anchor="middle">${end.toFixed(0)}</text><text class="chart-tick" x="${(left + right) / 2}" y="${bottom + 34}" text-anchor="middle">Track position (m)</text>`;
+          if (!rideSamples.length) frame += `<text class="chart-empty" x="${(left + right) / 2}" y="105" text-anchor="middle">Shape a track to see its chart</text>`;
+          return frame;
+        };
+        const makePath = (key, mapY) => rideSamples.map((sample, i) => `${i ? 'L' : 'M'} ${xAt(sample.s).toFixed(1)} ${mapY(sample[key] || 0).toFixed(1)}`).join(' ');
+        const markersFor = (mapY, key) => failureMarkers.map(marker => `<circle class="${marker.kind === 'loss' ? 'chart-marker-loss' : 'chart-marker-high'}" cx="${xAt(marker.s)}" cy="${mapY(marker[key])}" r="5"><title>${marker.label}</title></circle>`).join('');
+        const cursor = `<line class="chart-cursor" x1="${xAt(currentDistance)}" y1="${top}" x2="${xAt(currentDistance)}" y2="${bottom}"/>`;
+        speedChart.innerHTML = `${common(ySpeed, speedMax, 'm/s')}<path class="chart-curve-speed" d="${makePath('speed', ySpeed)}"/>${markersFor(ySpeed, 'speed')}${cursor}`;
+        const limitY = yG(3);
+        gforceChart.innerHTML = `${common(yG, gMax, 'g')}<line class="chart-limit" x1="${left}" y1="${limitY}" x2="${right}" y2="${limitY}"/><path class="chart-curve-g" d="${makePath('normalG', yG)}"/>${markersFor(yG, 'normalG')}${cursor}`;
+      }
+
+      function renderFailureMarkers() {
+        failuresLayer.innerHTML = failureMarkers.map(marker => `<g><circle class="${marker.kind === 'loss' ? 'failure-marker' : 'warning-marker'}" cx="${marker.x}" cy="${marker.y}" r="11"/><text x="${marker.x}" y="${marker.y + 4}" text-anchor="middle" fill="white" font-size="12" font-weight="900">${marker.kind === 'loss' ? '!' : '3'}</text><title>${marker.label}</title></g>`).join('');
+      }
+
+      function drawSupports() {
+        const path = trackLayer.querySelector('#track-path');
+        const totalLength = path.getTotalLength();
+        const supports = [];
+        for (let distance = 28; distance < totalLength - 12; distance += 58) {
+          const point = path.getPointAtLength(distance);
+          const groundY = 397 - (point.x / 960) * 18;
+          if (groundY - point.y < 28) continue;
+          const baseY = groundY;
+          const x = point.x;
+          const topY = point.y + 8;
+          const braceY = topY + (baseY - topY) * 0.58;
+          const footX = x + 13;
+          supports.push(`<g aria-hidden="true"><line class="support-outline" x1="${x}" y1="${topY}" x2="${x}" y2="${baseY}"/><line class="support-column" x1="${x}" y1="${topY}" x2="${x}" y2="${baseY}"/><line class="support-brace" x1="${x}" y1="${braceY}" x2="${footX}" y2="${baseY}"/><line class="support-brace" x1="${x}" y1="${baseY - 1}" x2="${footX}" y2="${baseY - 1}"/><line class="support-outline" x1="${x - 8}" y1="${baseY}" x2="${footX + 5}" y2="${baseY}"/><line class="support-column" x1="${x - 8}" y1="${baseY}" x2="${footX + 5}" y2="${baseY}"/></g>`);
+        }
+        supportsLayer.innerHTML = supports.join('');
+      }
+
+      function drawCar(sample) {
+        if (!sample) return;
+        carLayer.setAttribute('visibility', 'visible');
+        const cars = [];
+        for (let index = 2; index >= 0; index--) {
+          const position = sample.s + index * trainSpacing;
+          if (position > rideSamples[rideSamples.length - 1].s) continue;
+          const car = sampleAt(position);
+          cars.push(`<g transform="translate(${car.px} ${car.py - 13}) rotate(${car.angle})"><rect class="car-body" x="-15" y="-11" width="30" height="17" rx="7"/><rect class="car-window" x="-7" y="-8" width="11" height="7" rx="3"/><circle class="car-wheel" cx="-8" cy="8" r="5"/><circle class="car-wheel" cx="9" cy="8" r="5"/></g>`);
+        }
+        carLayer.innerHTML = cars.join('');
+      }
+
+      function setRideState(state, message) {
+        rideState = state;
+        rideStatus.textContent = message;
+        const active = state === 'running' || state === 'paused';
+        heightInput.disabled = active;
+        document.querySelector('#reset-track').disabled = active;
+        openProjectButton.disabled = active;
+        startButton.disabled = state === 'finished' || state === 'failed' || state === 'running';
+        startButton.innerHTML = state === 'paused' ? '▶ &nbsp; Resume ride' : '▶ &nbsp; Start ride';
+        pauseButton.disabled = state !== 'running';
+        resetButton.disabled = state === 'idle';
+        document.querySelectorAll('.point').forEach(point => point.setAttribute('aria-disabled', String(active)));
+      }
+
+      function showLiveReadings(sample) {
+        speedLabel.textContent = 'Current speed';
+        gforceLabel.textContent = 'Current normal g-force';
+        speedValue.value = sample.speed.toFixed(2);
+        speedValue.textContent = sample.speed.toFixed(2);
+        speedDetail.textContent = 'm/s';
+        gforceValue.value = sample.normalG.toFixed(2);
+        gforceValue.textContent = sample.normalG.toFixed(2);
+        gforceDetail.textContent = 'g · normal force / car weight';
+      }
+
+      function startRide() {
+        if (rideState === 'paused') {
+          setRideState('running', 'Ride resumed. Your track is locked until reset.');
+          lastFrame = 0;
+          animationFrame = requestAnimationFrame(tick);
+          return;
+        }
+        if (rideState !== 'idle') return;
+        failureMarkers = [];
+        lastWarningDistance = -Infinity;
+        rideDistance = 0;
+        rideEndDistance = Math.max(0, rideSamples[rideSamples.length - 1].s - trainSpacing * 2);
+        renderFailureMarkers();
+        buildRideSamples(true);
+        if (energyBarrier) {
+          failureMarkers.push({ ...energyBarrier, speed: 0, normalG: 0, kind: 'loss', label: `Track rises above the ${Number(heightInput.value)} m starting height.` });
+          renderFailureMarkers();
+          renderCharts(0);
+          rideStatus.textContent = `This hill is higher than the ${Number(heightInput.value)} m starting crest. Lower the hill or raise the starting height, then try again.`;
+          return;
+        }
+        const first = sampleAt(0);
+        if (!first || rideSamples.length < 3 || rideSamples[rideSamples.length - 1].s <= 0) {
+          setRideState('finished', 'There is no reachable track to ride from this starting height. Reset to edit the track.');
+          return;
+        }
+        drawCar(first);
+        showLiveReadings(first);
+        setRideState('running', 'Away we go! Track editing is locked during the ride.');
+        lastFrame = 0;
+        animationFrame = requestAnimationFrame(tick);
+      }
+
+      function tick(now) {
+        if (rideState !== 'running') return;
+        const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0.016;
+        lastFrame = now;
+        const current = sampleAt(rideDistance);
+        const acceleration = current ? -gravity * Math.sin(current.alpha) : 0;
+        const advance = Math.max(0, current.speed * dt + 0.5 * Math.max(0, acceleration) * dt * dt);
+        rideDistance = Math.min(rideEndDistance, rideDistance + advance);
+        const sample = sampleAt(rideDistance);
+        drawCar(sample);
+        showLiveReadings(sample);
+
+        if (sample.normalG < 0 && rideDistance - lastNegativeGMarkerDistance >= 2.5) {
+          failureMarkers.push({ x: sample.px, y: sample.py, s: sample.s, speed: sample.speed, normalG: sample.normalG, kind: 'loss', label: `Negative normal g-force (${sample.normalG.toFixed(2)} g). Cart kept on track in this simulation.` });
+          lastNegativeGMarkerDistance = rideDistance;
+          renderFailureMarkers();
+          rideStatus.textContent = 'Bump warning: normal g-force is below 0 g. The cart stays on the track in this simulation.';
+        }
+        if (sample.normalG > 3 && rideDistance - lastWarningDistance >= 2.5) {
+          failureMarkers.push({ x: sample.px, y: sample.py, s: sample.s, speed: sample.speed, normalG: sample.normalG, kind: 'high', label: 'Above 3 g: high normal g-force.' });
+          lastWarningDistance = rideDistance;
+          renderFailureMarkers();
+        }
+        renderCharts(rideDistance);
+        if (rideDistance >= rideEndDistance - 0.01) {
+          setRideState('finished', rideCannotReachEnd ? 'The car reached the highest reachable point and cannot continue higher. Reset to edit the track.' : 'Ride complete! Reset to edit the track or try another run.');
+          return;
+        }
+        animationFrame = requestAnimationFrame(tick);
+      }
+
+      function resetRide() {
+        cancelAnimationFrame(animationFrame);
+        rideDistance = 0;
+        failureMarkers = [];
+        lastWarningDistance = -Infinity;
+        lastNegativeGMarkerDistance = -Infinity;
+        carLayer.setAttribute('visibility', 'hidden');
+        carLayer.innerHTML = '';
+        renderFailureMarkers();
+        updatePhysicsPreview();
+        setRideState('idle', 'Ready when you are. Shape the track, then start your ride!');
+      }
+
+      function saveProject() {
+        const project = {
+          format: 'loop-lab-project',
+          version: 1,
+          startingHeight: Number(heightInput.value),
+          points: points.slice(1, -1).map(({ x, y }) => ({ x, y }))
+        };
+        const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'loop-lab-coaster.json';
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        projectStatus.textContent = 'Project saved as loop-lab-coaster.json.';
+      }
+
+      function importProject(project) {
+        if (!project || project.format !== 'loop-lab-project' || project.version !== 1) {
+          throw new Error('This is not a supported Loop Lab project file.');
+        }
+        if (!Number.isInteger(project.startingHeight) || project.startingHeight < 0 || project.startingHeight > 100) {
+          throw new Error('Starting height must be a whole number from 0 to 100 m.');
+        }
+        if (!Array.isArray(project.points) || project.points.length !== initialPoints.length - 2) {
+          throw new Error(`Project must contain exactly ${initialPoints.length - 2} editable track points.`);
+        }
+        const importedPoints = project.points.map((point, index) => {
+          if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+            throw new Error(`Track point ${index + 1} has invalid coordinates.`);
+          }
+          if (point.y < 112 || point.y > 380) {
+            throw new Error(`Track point ${index + 1} is outside the editor's vertical range.`);
+          }
+          return { x: point.x, y: point.y };
+        });
+        const xPositions = [initialPoints[0].x, ...importedPoints.map(point => point.x), initialPoints[initialPoints.length - 1].x];
+        if (xPositions.some((x, index) => index > 0 && x - xPositions[index - 1] < 35)) {
+          throw new Error('Track points must stay in order with at least 35 units between them.');
+        }
+
+        resetRide();
+        points = initialPoints.map((point, index) => index === 0 || index === initialPoints.length - 1
+          ? { ...point }
+          : { ...point, ...importedPoints[index - 1] });
+        heightInput.value = String(project.startingHeight);
+        setHeight();
+      }
+
+      async function openProjectFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        try {
+          const project = JSON.parse(await file.text());
+          importProject(project);
+          projectStatus.textContent = `Opened ${file.name}.`;
+        } catch (error) {
+          projectStatus.textContent = error instanceof Error ? `Could not open project: ${error.message}` : 'Could not open project file.';
+        } finally {
+          projectFileInput.value = '';
+        }
+      }
+
+      function svgPosition(event) {
+        const p = svg.createSVGPoint();
+        p.x = event.clientX;
+        p.y = event.clientY;
+        return p.matrixTransform(svg.getScreenCTM().inverse());
+      }
+
+      function startDrag(event) {
+        if (rideState === 'running' || rideState === 'paused') return;
+        if (rideState === 'finished' || rideState === 'failed') resetRide();
+        dragging = Number(event.currentTarget.dataset.index);
+        svg.setPointerCapture(event.pointerId);
+      }
+
+      function movePoint(event) {
+        if (dragging < 0) return;
+        const position = svgPosition(event);
+        const minX = points[dragging - 1].x + 35;
+        const maxX = points[dragging + 1].x - 35;
+        points[dragging].x = Math.max(minX, Math.min(maxX, position.x));
+        points[dragging].y = Math.max(112, Math.min(380, position.y));
+        render();
+      }
+
+      function endDrag() { dragging = -1; }
+
+      function nudgePoint(event) {
+        if (rideState === 'running' || rideState === 'paused') return;
+        if (rideState === 'finished' || rideState === 'failed') resetRide();
+        const index = Number(event.currentTarget.dataset.index);
+        const offsets = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] };
+        if (!offsets[event.key]) return;
+        event.preventDefault();
+        const [dx, dy] = offsets[event.key];
+        const x = Math.max(points[index - 1].x + 35, Math.min(points[index + 1].x - 35, points[index].x + dx));
+        const y = Math.max(112, Math.min(380, points[index].y + dy));
+        points[index] = { ...points[index], x, y };
+        render();
+        pointsLayer.querySelector(`[data-index="${index}"]`)?.focus();
+      }
+
+      function setHeight() {
+        if (rideState === 'finished' || rideState === 'failed') resetRide();
+        const height = Number(heightInput.value);
+        heightOutput.value = `${height} m`;
+        heightOutput.textContent = `${height} m`;
+        points[0].y = 370 - height * 2.7;
+        render();
+      }
+
+      svg.addEventListener('pointermove', movePoint);
+      svg.addEventListener('pointerup', endDrag);
+      svg.addEventListener('pointercancel', endDrag);
+      heightInput.addEventListener('input', setHeight);
+      startButton.addEventListener('click', startRide);
+      pauseButton.addEventListener('click', () => {
+        if (rideState !== 'running') return;
+        cancelAnimationFrame(animationFrame);
+        setRideState('paused', 'Ride paused. Track editing stays locked until reset.');
+      });
+      resetButton.addEventListener('click', resetRide);
+      document.querySelector('#reset-track').addEventListener('click', () => {
+        resetRide();
+        points = initialPoints.map(point => ({ ...point }));
+        heightInput.value = '60';
+        setHeight();
+        projectStatus.textContent = '';
+      });
+      saveProjectButton.addEventListener('click', saveProject);
+      openProjectButton.addEventListener('click', () => {
+        if (rideState === 'running' || rideState === 'paused') return;
+        projectFileInput.click();
+      });
+      projectFileInput.addEventListener('change', openProjectFile);
+      document.addEventListener('keydown', event => {
+        const target = event.target;
+        const isTextEntry = target instanceof HTMLElement &&
+          (target.isContentEditable || target.matches('textarea, input:not([type="range"])'));
+        if (isTextEntry) return;
+
+        if ((event.metaKey || event.ctrlKey) && !event.altKey) {
+          if (event.key.toLowerCase() === 's') {
+            event.preventDefault();
+            saveProject();
+          } else if (event.key.toLowerCase() === 'o') {
+            event.preventDefault();
+            if (!openProjectButton.disabled) projectFileInput.click();
+          }
+          return;
+        }
+        if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (target instanceof HTMLElement && target.matches('button, input, select, textarea')) return;
+        if (event.code === 'Space') {
+          event.preventDefault();
+          if (rideState === 'running') {
+            cancelAnimationFrame(animationFrame);
+            setRideState('paused', 'Ride paused. Track editing stays locked until reset.');
+          } else if (rideState === 'idle' || rideState === 'paused') {
+            startRide();
+          }
+        } else if (event.key.toLowerCase() === 'r') {
+          resetRide();
+        }
+      });
+      setHeight();
+    })();
+  </script>
+</body>
+</html>
