@@ -92,6 +92,20 @@ where `N` is the track's normal force and `m` is the car's mass. Mass cancels, s
 
 Confirm that `normal_g < 0` marks the track and allows the car to continue along it, while `normal_g > 3` also marks the track and allows the run to continue.
 
+### Validation results
+
+Expected values below were worked by hand from the equations and examples in this Validation section. The actual values come from the app's physics helpers; the crest/valley symmetry row is also checked as a property in `test_app.py`.
+
+| Case | Expected value and basis | Actual value from the app check | Result |
+|---|---|---|---|
+| Speed at `h0 = 10 m`, `h = 5 m` | `sqrt(2 × 9.81 × 5) = 9.9045 m/s` (worked example above) | `9.9045 m/s` | Pass |
+| Horizontal straight, `α = 0`, `κ = 0` | `cos(0) = 1.0000 g` (normal-load equation above) | `1.0000 g` | Pass |
+| Crest, `v = 10 m/s`, `R = 20 m` | `1 − 100 / (9.81 × 20) = 0.4903 g` (hand calculation) | `0.4903 g` | Pass |
+| Valley, `v = 10 m/s`, `R = 20 m` | `1 + 100 / (9.81 × 20) = 1.5097 g` (hand calculation) | `1.5097 g` | Pass |
+| Crest/valley symmetry, same `v` and `|κ|` | `crest + valley = 2.0000 g` | `2.0000 g` | Pass |
+
+`python3 -m unittest -v` passes all seven checks, including the speed reference, straight/crest/valley loads, and the crest/valley symmetry property. I also confirmed the speed case in the Tkinter app: with the start set to `10 m` and the lowest sampled track height at `5.0008 m`, the visible speed preview read `9.90 m/s`, as expected to two decimal places.
+
 ## Out of scope
 
 - Friction and air resistance.

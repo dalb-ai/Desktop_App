@@ -24,6 +24,11 @@ class PhysicsTests(unittest.TestCase):
         self.assertAlmostEqual(calculate_normal_g(0, 10, -1 / 20), 1 - 100 / (9.81 * 20))
         self.assertAlmostEqual(calculate_normal_g(0, 10, 1 / 20), 1 + 100 / (9.81 * 20))
 
+    def test_crest_and_valley_are_symmetric_about_one_g(self):
+        crest = calculate_normal_g(0, 10, -1 / 20)
+        valley = calculate_normal_g(0, 10, 1 / 20)
+        self.assertAlmostEqual(crest + valley, 2)
+
 
 class ProjectTests(unittest.TestCase):
     def test_project_round_trip_preserves_height_and_editable_points(self):
