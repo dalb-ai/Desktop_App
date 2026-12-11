@@ -4,6 +4,11 @@
 
 Let a user draw a 2D roller coaster track, run a car along it, and observe the car's speed and vertical g-force in real time.
 
+## Desktop application
+
+- Implement the interface with Python's built-in Tkinter library.
+- Launch the application from the repository root with `python app.py` (or `python3 app.py` if `python` is not available).
+
 ## Core experience
 
 1. Before the run, the user edits a track on a 2D canvas by dragging its control points. The track is locked while the car is running.
@@ -13,7 +18,7 @@ Let a user draw a 2D roller coaster track, run a car along it, and observe the c
 
 ## Desktop workflow
 
-- Save and open coaster designs as local JSON project files. Use the system save dialog when available and fall back to a browser download otherwise.
+- Save and open coaster designs as local JSON project files using native file dialogs.
 - Support `⌘/Ctrl+S` to save, `⌘/Ctrl+O` to open, `Space` to start or pause/resume, and `R` to reset the ride.
 - Let users move a focused track control point with the arrow keys.
 
