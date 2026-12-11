@@ -573,24 +573,46 @@
         setRideState('idle', 'Ready when you are. Shape the track, then start your ride!');
       }
 
-      function saveProject() {
-        const project = {
-          format: 'loop-lab-project',
-          version: 1,
-          startingHeight: Number(heightInput.value),
-          points: points.slice(1, -1).map(({ x, y }) => ({ x, y }))
-        };
-        const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'loop-lab-coaster.json';
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        projectStatus.textContent = 'Project saved as loop-lab-coaster.json.';
+      async function saveProject() {
+        try {
+          const project = {
+            format: 'loop-lab-project',
+            version: 1,
+            startingHeight: Number(heightInput.value),
+            points: points.slice(1, -1).map(({ x, y }) => ({ x, y }))
+          };
+          const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+          if (typeof window.showSaveFilePicker === 'function') {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: 'loop-lab-coaster.json',
+              types: [{ description: 'Loop Lab project', accept: { 'application/json': ['.json'] } }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            projectStatus.textContent = `Project saved as ${handle.name}.`;
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'loop-lab-coaster.json';
+          link.click();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          projectStatus.textContent = 'Project saved as loop-lab-coaster.json.';
+        } catch (error) {
+          if (error instanceof Error && error.name === 'AbortError') {
+            projectStatus.textContent = 'Save cancelled.';
+          } else {
+            projectStatus.textContent = error instanceof Error ? `Could not save project: ${error.message}` : 'Could not save project file.';
+          }
+        }
       }
 
       function importProject(project) {
+        if (rideState === 'running' || rideState === 'paused') {
+          throw new Error('Reset the ride before opening a project.');
+        }
         if (!project || project.format !== 'loop-lab-project' || project.version !== 1) {
           throw new Error('This is not a supported Loop Lab project file.');
         }

@@ -11,6 +11,12 @@ Let a user draw a 2D roller coaster track, run a car along it, and observe the c
 3. The car moves along the track while live speed and g-force readings update.
 4. The user can pause, resume, or reset the run and inspect any failure markers.
 
+## Desktop workflow
+
+- Save and open coaster designs as local JSON project files. Use the system save dialog when available and fall back to a browser download otherwise.
+- Support `⌘/Ctrl+S` to save, `⌘/Ctrl+O` to open, `Space` to start or pause/resume, and `R` to reset the ride.
+- Let users move a focused track control point with the arrow keys.
+
 ## Track editor
 
 - Show a large track canvas with visible start and end markers and draggable track control points.
